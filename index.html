@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>骰子序列 Demo</title>
+  <style>
+    :root {
+      --bg-main: #1a1a1f;
+      --text-main: #e8e8ea;
+      --text-muted: #9d9daa;
+      --accent-gold: #f4d35e;
+      --accent-blue: #5fa8d3;
+      --accent-red: #d64545;
+      --accent-green: #8ecf90;
+      --shadow-main: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      margin: 0;
+      min-height: 100%;
+    }
+
+    body {
+      overflow: hidden;
+      font-family: "Consolas", "Microsoft YaHei", monospace;
+      color: var(--text-main);
+      background:
+        radial-gradient(circle at top left, rgba(95, 168, 211, 0.12), transparent 32%),
+        radial-gradient(circle at bottom right, rgba(244, 211, 94, 0.08), transparent 28%),
+        var(--bg-main);
+    }
+
+    button,
+    input,
+    textarea,
+    select {
+      font: inherit;
+    }
+
+    .app-shell {
+      width: min(1420px, calc(100vw - 32px));
+      height: calc(100vh - 32px);
+      margin: 16px auto;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 390px;
+      gap: 18px;
+    }
+
+    .panel {
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 20px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 28%),
+        linear-gradient(180deg, rgba(43, 43, 54, 0.98), rgba(29, 29, 37, 0.98));
+      box-shadow: var(--shadow-main);
+    }
+
+    .main-column {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 18px;
+      min-height: 0;
+    }
+
+    .status-panel {
+      padding: 18px 20px;
+      display: grid;
+      gap: 14px;
+    }
+
+    .status-top,
+    .enemy-head,
+    .board-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .title-group h1,
+    .upgrades-head h2,
+    .board-head h2,
+    .upgrade-group h3 {
+      margin: 0;
+    }
+
+    .title-group h1 {
+      font-size: clamp(1.45rem, 2.3vw, 2rem);
+      letter-spacing: 0.04em;
+    }
+
+    .title-group p,
+    .board-head p,
+    .upgrades-head p,
+    .upgrade-group p {
+      margin: 0;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .title-group p {
+      margin-top: 6px;
+      font-size: 0.92rem;
+    }
+
+    .gold-box {
+      padding: 10px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(244, 211, 94, 0.24);
+      background: rgba(244, 211, 94, 0.08);
+      color: var(--accent-gold);
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .enemy-panel,
+    .upgrade-group {
+      display: grid;
+      gap: 10px;
+    }
+
+    .enemy-head strong,
+    .metric-card strong {
+      color: var(--accent-gold);
+    }
+
+    .enemy-head strong {
+      font-size: 1.08rem;
+    }
+
+    .enemy-head span,
+    .board-head p,
+    .upgrades-head p,
+    .upgrade-group p,
+    .metric-card span {
+      color: var(--text-muted);
+    }
+
+    .enemy-head span {
+      font-size: 0.92rem;
+    }
+
+    .enemy-bar {
+      position: relative;
+      height: 18px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(214, 69, 69, 0.25);
+    }
+
+    .enemy-bar-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 100%;
+      background:
+        linear-gradient(90deg, rgba(214, 69, 69, 0.95), rgba(240, 106, 92, 0.92));
+      transition: width 0.24s ease;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-card {
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.03);
+      display: grid;
+      gap: 6px;
+    }
+
+    .metric-card span {
+      font-size: 0.8rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .metric-card strong {
+      font-size: 1.08rem;
+    }
+
+    .board-panel {
+      min-height: 0;
+      padding: 18px 20px 20px;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      gap: 16px;
+    }
+
+    .board-head h2,
+    .upgrades-head h2 {
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+    }
+
+    .board-head p {
+      font-size: 0.85rem;
+    }
+
+    .board-stage {
+      position: relative;
+      min-height: 0;
+      padding: 28px 18px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.015), transparent 40%),
+        rgba(22, 22, 29, 0.85);
+      overflow: hidden;
+    }
+
+    .board-track {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .cells-row {
+      position: relative;
+      display: grid;
+      gap: 16px;
+      align-items: end;
+      width: fit-content;
+      padding: 110px 12px 22px;
+    }
+
+    .cell-card {
+      position: relative;
+      width: 132px;
+      min-height: 180px;
+      padding: 14px 14px 12px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 40%),
+        rgba(43, 43, 54, 0.92);
+      display: grid;
+      gap: 10px;
+      transition:
+        border-color 0.2s ease,
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+    }
+
+    .cell-card.is-active {
+      border-color: rgba(244, 211, 94, 0.44);
+      box-shadow: 0 0 0 1px rgba(244, 211, 94, 0.12), 0 12px 24px rgba(0, 0, 0, 0.22);
+      transform: translateY(-3px);
+    }
+
+    .cell-card.is-firing {
+      border-color: rgba(244, 211, 94, 0.95);
+      box-shadow:
+        0 0 0 1px rgba(244, 211, 94, 0.3),
+        0 0 18px rgba(244, 211, 94, 0.34);
+    }
+
+    .cell-index,
+    .weapon-tag {
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .cell-index {
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+    }
+
+    .cell-name {
+      font-size: 1.1rem;
+      font-weight: 700;
+    }
+
+    .cell-stats {
+      display: grid;
+      gap: 6px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    .charge-readout,
+    .damage-readout {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .charge-readout strong,
+    .damage-readout strong {
+      color: var(--accent-gold);
+      font-size: 1rem;
+    }
+
+    .charge-bar {
+      height: 9px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(95, 168, 211, 0.16);
+    }
+
+    .charge-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(95, 168, 211, 0.95), rgba(132, 197, 232, 0.92));
+      transition: width 0.18s ease;
+    }
+
+    .weapon-tag {
+      width: fit-content;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.74rem;
+      letter-spacing: 0.05em;
+    }
+
+    .dice-piece {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 78px;
+      height: 78px;
+      border-radius: 20px;
+      border: 1px solid rgba(244, 211, 94, 0.46);
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 40%),
+        linear-gradient(180deg, rgba(64, 64, 75, 0.96), rgba(34, 34, 43, 0.98));
+      color: var(--accent-gold);
+      display: grid;
+      place-items: center;
+      gap: 3px;
+      box-shadow:
+        0 0 0 1px rgba(244, 211, 94, 0.1),
+        0 18px 28px rgba(0, 0, 0, 0.34);
+      transition: transform 0.2s ease;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .dice-piece strong {
+      font-size: 1.8rem;
+      line-height: 1;
+    }
+
+    .dice-piece span {
+      font-size: 0.68rem;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .effects-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .floating-text {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform: translate(-50%, 0);
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      animation: float-up 0.58s ease forwards;
+      text-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .floating-text.damage {
+      color: var(--accent-gold);
+    }
+
+    .floating-text.boost {
+      color: var(--accent-blue);
+    }
+
+    .floating-text.reward {
+      color: var(--accent-green);
+    }
+
+    @keyframes float-up {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, 12px) scale(0.88);
+      }
+
+      16% {
+        opacity: 1;
+      }
+
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -18px) scale(1);
+      }
+    }
+
+    .upgrades-panel {
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .upgrades-head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .upgrades-head p {
+      margin-top: 8px;
+      font-size: 0.84rem;
+    }
+
+    .upgrades-body {
+      padding: 16px 18px 18px;
+      overflow: auto;
+      overflow-anchor: none;
+      display: grid;
+      gap: 16px;
+      align-content: start;
+    }
+
+    .upgrade-group {
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 14px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .upgrade-group h3 {
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+    }
+
+    .upgrade-group p {
+      font-size: 0.82rem;
+    }
+
+    .button-grid {
+      display: grid;
+      gap: 8px;
+    }
+
+    .button-grid.two-column {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .button-grid.three-column {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .upgrade-button {
+      width: 100%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 10px 9px;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.04), transparent 48%),
+        rgba(40, 40, 49, 0.98);
+      color: var(--text-main);
+      text-align: left;
+      cursor: pointer;
+      transition:
+        border-color 0.18s ease,
+        transform 0.18s ease,
+        background 0.18s ease;
+    }
+
+    .upgrade-button strong {
+      display: block;
+      color: var(--accent-gold);
+      font-size: 0.92rem;
+      line-height: 1.3;
+    }
+
+    .upgrade-button span {
+      display: block;
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      line-height: 1.35;
+    }
+
+    .upgrade-button:hover:not(:disabled) {
+      border-color: rgba(244, 211, 94, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .upgrade-button:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    .unlock-button.ready strong {
+      color: var(--accent-green);
+    }
+
+    .unlock-button.locked strong {
+      color: var(--accent-gold);
+    }
+
+    .save-panel {
+      padding: 16px 18px 18px;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      display: grid;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .save-panel h3 {
+      margin: 0;
+      font-size: 0.96rem;
+      letter-spacing: 0.03em;
+    }
+
+    .save-panel p {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    .save-code-input {
+      width: 100%;
+      min-height: 94px;
+      resize: vertical;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 10px 12px;
+      background: rgba(17, 17, 24, 0.9);
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .save-code-input:focus {
+      outline: 1px solid rgba(244, 211, 94, 0.28);
+      border-color: rgba(244, 211, 94, 0.28);
+    }
+
+    .save-status {
+      min-height: 20px;
+    }
+
+    @media (max-width: 1180px) {
+      body {
+        overflow: auto;
+      }
+
+      .app-shell {
+        height: auto;
+        min-height: calc(100vh - 32px);
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell {
+        width: min(100vw - 20px, 100%);
+        margin: 10px auto;
+        gap: 12px;
+      }
+
+      .status-top,
+      .enemy-head,
+      .board-head {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+
+      .metrics-grid,
+      .button-grid.two-column,
+      .button-grid.three-column {
+        grid-template-columns: 1fr;
+      }
+
+      .cells-row {
+        gap: 12px;
+      }
+
+      .cell-card {
+        width: 120px;
+        min-height: 170px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main id="app" class="app-shell"></main>
+  <script>
+    (function registerDiceSequenceDemo(global) {
+      "use strict";
+
+      const DiceSequenceDemo = (function createDiceSequenceDemo() {
+        const BASE_SEQUENCE = Object.freeze([2, 5, 1, 4, 3, 6]);
+        const WEAPON_TEMPLATES = Object.freeze({
+          blade: Object.freeze({ type: "blade", name: "快刀", threshold: 3, damage: 5, tag: "Blade" }),
+          crossbow: Object.freeze({ type: "crossbow", name: "连弩", threshold: 8, damage: 12, tag: "Crossbow" }),
+          hammer: Object.freeze({ type: "hammer", name: "重锤", threshold: 15, damage: 30, tag: "Hammer" }),
+        });
+        const UNLOCK_DEFINITIONS = Object.freeze([
+          Object.freeze({ cellCount: 4, cost: 50, type: "blade", label: "解锁第4格" }),
+          Object.freeze({ cellCount: 5, cost: 250, type: "crossbow", label: "解锁第5格" }),
+          Object.freeze({ cellCount: 6, cost: 1200, type: "hammer", label: "解锁第6格" }),
+        ]);
+        const DAMAGE_EPSILON = 1e-9;
+        const SAVE_CODE_PREFIX = "DSQ1";
+
+        function roundDamage(value) {
+          return Number(value.toFixed(4));
+        }
+
+        function formatDisplayNumber(value) {
+          if (Math.abs(value - Math.round(value)) < DAMAGE_EPSILON) {
+            return String(Math.round(value));
+          }
+
+          return value
+            .toFixed(value >= 100 ? 1 : 2)
+            .replace(/\.0+$/, "")
+            .replace(/(\.\d*[1-9])0+$/, "$1");
+        }
+
+        function clampNumber(value, minimum, maximum, fallbackValue) {
+          if (!Number.isFinite(value)) {
+            return fallbackValue;
+          }
+
+          return Math.min(maximum, Math.max(minimum, value));
+        }
+
+        function toInteger(value, fallbackValue) {
+          if (!Number.isFinite(value)) {
+            return fallbackValue;
+          }
+
+          return Math.trunc(value);
+        }
+
+        function encodeBase64Url(text) {
+          const encoder = new TextEncoder();
+          const bytes = encoder.encode(text);
+          let binaryText = "";
+
+          for (const byte of bytes) {
+            binaryText += String.fromCharCode(byte);
+          }
+
+          const base64Text =
+            typeof global.btoa === "function"
+              ? global.btoa(binaryText)
+              : global.Buffer.from(binaryText, "binary").toString("base64");
+
+          return base64Text.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+        }
+
+        function decodeBase64Url(base64UrlText) {
+          const normalizedText = base64UrlText.replace(/-/g, "+").replace(/_/g, "/");
+          const paddedText = normalizedText + "=".repeat((4 - (normalizedText.length % 4 || 4)) % 4);
+          const binaryText =
+            typeof global.atob === "function"
+              ? global.atob(paddedText)
+              : global.Buffer.from(paddedText, "base64").toString("binary");
+          const bytes = Uint8Array.from(binaryText, (character) => character.charCodeAt(0));
+          return new TextDecoder().decode(bytes);
+        }
+
+        function computeChecksum(text) {
+          let hashValue = 2166136261;
+
+          for (let index = 0; index < text.length; index += 1) {
+            hashValue ^= text.charCodeAt(index);
+            hashValue = Math.imul(hashValue, 16777619);
+          }
+
+          return (hashValue >>> 0).toString(16).padStart(8, "0");
+        }
+
+        function createWeaponCell(type) {
+          const template = WEAPON_TEMPLATES[type];
+          return {
+            type: template.type,
+            name: template.name,
+            tag: template.tag,
+            baseDamage: template.damage,
+            threshold: template.threshold,
+            damage: template.damage,
+            charge: 0,
+            damageLevel: 0,
+            thresholdLevel: 0,
+          };
+        }
+
+        function enemyHpFormula(wave) {
+          return Math.floor(30 * Math.pow(1.35, wave - 1));
+        }
+
+        function goldRewardFormula(wave) {
+          return Math.floor(25 * Math.pow(1.55, wave - 1));
+        }
+
+        function getWeaponDamageUpgradeCost(level) {
+          return Math.floor(10 * Math.pow(1.5, level));
+        }
+
+        function getWeaponThresholdUpgradeCost(level) {
+          return Math.floor(15 * Math.pow(2, level));
+        }
+
+        function getDiceFaceUpgradeCost(level) {
+          return Math.floor(20 * Math.pow(1.8, level));
+        }
+
+        function getRollSpeedUpgradeCost(level) {
+          return Math.floor(100 * Math.pow(3, level));
+        }
+
+        function getUnlockDefinition(cellCount) {
+          return UNLOCK_DEFINITIONS.find((unlock) => unlock.cellCount === cellCount) ?? null;
+        }
+
+        function getCurrentFaceValue(state, faceIndex = state.currentFaceIndex) {
+          return state.diceSequence[faceIndex] + state.diceFaceLevels[faceIndex];
+        }
+
+        function createInitialState() {
+          return {
+            diceSequence: [...BASE_SEQUENCE],
+            diceFaceLevels: [0, 0, 0, 0, 0, 0],
+            totalFaceUpgradeLevel: 0,
+            currentFaceIndex: 0,
+            rollInterval: 1,
+            rollSpeedLevel: 0,
+            dicePosition: 0,
+            diceDirection: 1,
+            cells: [
+              createWeaponCell("blade"),
+              createWeaponCell("crossbow"),
+              createWeaponCell("hammer"),
+            ],
+            wave: 1,
+            enemyHpMax: enemyHpFormula(1),
+            enemyHp: enemyHpFormula(1),
+            gold: 0,
+          };
+        }
+
+        function serializeState(state) {
+          return {
+            diceSequence: [...state.diceSequence],
+            diceFaceLevels: [...state.diceFaceLevels],
+            totalFaceUpgradeLevel: state.totalFaceUpgradeLevel,
+            currentFaceIndex: state.currentFaceIndex,
+            rollInterval: state.rollInterval,
+            rollSpeedLevel: state.rollSpeedLevel,
+            dicePosition: state.dicePosition,
+            diceDirection: state.diceDirection,
+            cells: state.cells.map((cell) => ({
+              type: cell.type,
+              name: cell.name,
+              tag: cell.tag,
+              baseDamage: cell.baseDamage,
+              threshold: cell.threshold,
+              damage: cell.damage,
+              charge: cell.charge,
+              damageLevel: cell.damageLevel,
+              thresholdLevel: cell.thresholdLevel,
+            })),
+            wave: state.wave,
+            enemyHp: state.enemyHp,
+            gold: state.gold,
+          };
+        }
+
+        function createCellFromSnapshot(cellSnapshot, fallbackType) {
+          const templateType = WEAPON_TEMPLATES[cellSnapshot?.type] ? cellSnapshot.type : fallbackType;
+          const templateCell = createWeaponCell(templateType);
+          const baseDamage = clampNumber(Number(cellSnapshot?.baseDamage), 1, 1e9, templateCell.baseDamage);
+
+          return {
+            type: templateCell.type,
+            name: templateCell.name,
+            tag: templateCell.tag,
+            baseDamage,
+            threshold: clampNumber(toInteger(Number(cellSnapshot?.threshold), templateCell.threshold), 2, 9999, templateCell.threshold),
+            damage: clampNumber(Number(cellSnapshot?.damage), 1, 1e9, templateCell.damage),
+            charge: clampNumber(Number(cellSnapshot?.charge), 0, 1e9, 0),
+            damageLevel: clampNumber(toInteger(Number(cellSnapshot?.damageLevel), 0), 0, 9999, 0),
+            thresholdLevel: clampNumber(toInteger(Number(cellSnapshot?.thresholdLevel), 0), 0, 9999, 0),
+          };
+        }
+
+        function restoreStateFromSnapshot(snapshot) {
+          const fallbackState = createInitialState();
+          const cellsSnapshot = Array.isArray(snapshot?.cells) ? snapshot.cells : fallbackState.cells;
+          const normalizedCellCount = clampNumber(toInteger(cellsSnapshot.length, fallbackState.cells.length), 3, 6, fallbackState.cells.length);
+          const fallbackTypes = ["blade", "crossbow", "hammer", "blade", "crossbow", "hammer"];
+          const normalizedCells = [];
+
+          for (let index = 0; index < normalizedCellCount; index += 1) {
+            normalizedCells.push(createCellFromSnapshot(cellsSnapshot[index], fallbackTypes[index]));
+          }
+
+          const restoredWave = clampNumber(toInteger(Number(snapshot?.wave), 1), 1, 999999, 1);
+          const restoredEnemyHpMax = enemyHpFormula(restoredWave);
+
+          return {
+            diceSequence:
+              Array.isArray(snapshot?.diceSequence) && snapshot.diceSequence.length === 6
+                ? snapshot.diceSequence.map((value, index) =>
+                    clampNumber(toInteger(Number(value), BASE_SEQUENCE[index]), 0, 9999, BASE_SEQUENCE[index]),
+                  )
+                : [...BASE_SEQUENCE],
+            diceFaceLevels:
+              Array.isArray(snapshot?.diceFaceLevels) && snapshot.diceFaceLevels.length === 6
+                ? snapshot.diceFaceLevels.map((value) => clampNumber(toInteger(Number(value), 0), 0, 9999, 0))
+                : [0, 0, 0, 0, 0, 0],
+            totalFaceUpgradeLevel: clampNumber(
+              toInteger(
+                Number(
+                  snapshot?.totalFaceUpgradeLevel ??
+                    (Array.isArray(snapshot?.diceFaceLevels)
+                      ? snapshot.diceFaceLevels.reduce(
+                          (totalLevel, value) => totalLevel + clampNumber(toInteger(Number(value), 0), 0, 9999, 0),
+                          0,
+                        )
+                      : 0),
+                ),
+                0,
+              ),
+              0,
+              999999,
+              0,
+            ),
+            currentFaceIndex: clampNumber(toInteger(Number(snapshot?.currentFaceIndex), 0), 0, 5, 0),
+            rollInterval: clampNumber(Number(snapshot?.rollInterval), 0.2, 10, fallbackState.rollInterval),
+            rollSpeedLevel: clampNumber(toInteger(Number(snapshot?.rollSpeedLevel), 0), 0, 9999, 0),
+            dicePosition: clampNumber(toInteger(Number(snapshot?.dicePosition), 0), 0, normalizedCells.length - 1, 0),
+            diceDirection: Number(snapshot?.diceDirection) === -1 ? -1 : 1,
+            cells: normalizedCells,
+            wave: restoredWave,
+            enemyHpMax: restoredEnemyHpMax,
+            enemyHp: clampNumber(Number(snapshot?.enemyHp), 0, restoredEnemyHpMax, restoredEnemyHpMax),
+            gold: clampNumber(Number(snapshot?.gold), 0, 1e15, 0),
+          };
+        }
+
+        function applyStateInPlace(targetState, sourceState) {
+          targetState.diceSequence = [...sourceState.diceSequence];
+          targetState.diceFaceLevels = [...sourceState.diceFaceLevels];
+          targetState.totalFaceUpgradeLevel = sourceState.totalFaceUpgradeLevel;
+          targetState.currentFaceIndex = sourceState.currentFaceIndex;
+          targetState.rollInterval = sourceState.rollInterval;
+          targetState.rollSpeedLevel = sourceState.rollSpeedLevel;
+          targetState.dicePosition = sourceState.dicePosition;
+          targetState.diceDirection = sourceState.diceDirection;
+          targetState.cells = sourceState.cells.map((cell) => ({ ...cell }));
+          targetState.wave = sourceState.wave;
+          targetState.enemyHpMax = sourceState.enemyHpMax;
+          targetState.enemyHp = sourceState.enemyHp;
+          targetState.gold = sourceState.gold;
+          return targetState;
+        }
+
+        function encodeSaveState(state) {
+          const payloadText = JSON.stringify({
+            version: 1,
+            snapshot: serializeState(state),
+          });
+          const checksum = computeChecksum(payloadText);
+          return [SAVE_CODE_PREFIX, checksum, encodeBase64Url(payloadText)].join(".");
+        }
+
+        function decodeSaveState(saveCodeText) {
+          const normalizedSaveCode = String(saveCodeText).trim();
+          const [prefix, checksum, payload] = normalizedSaveCode.split(".");
+
+          if (!prefix || !checksum || !payload || prefix !== SAVE_CODE_PREFIX) {
+            throw new Error("存档码格式无效。");
+          }
+
+          const payloadText = decodeBase64Url(payload);
+          if (computeChecksum(payloadText) !== checksum) {
+            throw new Error("存档码校验失败。");
+          }
+
+          const parsedPayload = JSON.parse(payloadText);
+          return restoreStateFromSnapshot(parsedPayload.snapshot);
+        }
+
+        function getNextDiceStep(state) {
+          if (state.cells.length <= 1) {
+            return { position: 0, direction: 1 };
+          }
+
+          let nextPosition = state.dicePosition + state.diceDirection;
+          let nextDirection = state.diceDirection;
+
+          if (nextPosition >= state.cells.length) {
+            nextDirection = -1;
+            nextPosition = state.cells.length - 2;
+          } else if (nextPosition < 0) {
+            nextDirection = 1;
+            nextPosition = 1;
+          }
+
+          return { position: nextPosition, direction: nextDirection };
+        }
+
+        function spendGold(state, amount) {
+          if (state.gold < amount) {
+            return false;
+          }
+
+          state.gold -= amount;
+          return true;
+        }
+
+        function dealDamage(state, amount) {
+          state.enemyHp -= amount;
+
+          if (state.enemyHp > 0) {
+            return { killed: false, reward: 0, nextWave: state.wave };
+          }
+
+          const reward = goldRewardFormula(state.wave);
+          state.gold += reward;
+          state.wave += 1;
+          state.enemyHpMax = enemyHpFormula(state.wave);
+          state.enemyHp = state.enemyHpMax;
+          return { killed: true, reward, nextWave: state.wave };
+        }
+
+        function tryFire(state, cellIndex, chainDepth = 0, effects = []) {
+          const cell = state.cells[cellIndex];
+          if (!cell || cell.charge < cell.threshold) {
+            return effects;
+          }
+
+          while (cell.charge >= cell.threshold) {
+            cell.charge -= cell.threshold;
+            const damage = roundDamage(cell.damage);
+            const combatResult = dealDamage(state, damage);
+            effects.push({
+              kind: "fire",
+              cellIndex,
+              weaponType: cell.type,
+              damage,
+              reward: combatResult.reward,
+              killed: combatResult.killed,
+            });
+
+            if (cell.type === "crossbow" && chainDepth <= 5) {
+              for (let otherIndex = 0; otherIndex < state.cells.length; otherIndex += 1) {
+                if (otherIndex === cellIndex) {
+                  continue;
+                }
+
+                state.cells[otherIndex].charge += 2;
+                effects.push({
+                  kind: "boost",
+                  cellIndex: otherIndex,
+                  sourceIndex: cellIndex,
+                  amount: 2,
+                });
+                tryFire(state, otherIndex, chainDepth + 1, effects);
+              }
+            }
+          }
+
+          return effects;
+        }
+
+        function runTick(state) {
+          const nextStep = getNextDiceStep(state);
+          state.dicePosition = nextStep.position;
+          state.diceDirection = nextStep.direction;
+          state.currentFaceIndex = (state.currentFaceIndex + 1) % state.diceSequence.length;
+
+          const faceValue = getCurrentFaceValue(state);
+          state.cells[state.dicePosition].charge += faceValue;
+          const effects = [{ kind: "charge", cellIndex: state.dicePosition, amount: faceValue }];
+          tryFire(state, state.dicePosition, 0, effects);
+          return { faceValue, landingIndex: state.dicePosition, effects };
+        }
+
+        function upgradeWeaponDamage(state, cellIndex) {
+          const cell = state.cells[cellIndex];
+          if (!cell) {
+            return { ok: false, cost: 0 };
+          }
+
+          const cost = getWeaponDamageUpgradeCost(cell.damageLevel);
+          if (!spendGold(state, cost)) {
+            return { ok: false, cost };
+          }
+
+          cell.damageLevel += 1;
+          cell.damage = roundDamage(cell.damage + cell.baseDamage * 0.5);
+          return { ok: true, cost, newDamage: cell.damage };
+        }
+
+        function upgradeWeaponThreshold(state, cellIndex) {
+          const cell = state.cells[cellIndex];
+          if (!cell || cell.threshold <= 2) {
+            return { ok: false, cost: 0 };
+          }
+
+          const cost = getWeaponThresholdUpgradeCost(cell.thresholdLevel);
+          if (!spendGold(state, cost)) {
+            return { ok: false, cost };
+          }
+
+          cell.thresholdLevel += 1;
+          cell.threshold = Math.max(2, cell.threshold - 1);
+          return { ok: true, cost, newThreshold: cell.threshold };
+        }
+
+        function upgradeDiceFace(state, faceIndex) {
+          if (faceIndex < 0 || faceIndex >= state.diceFaceLevels.length) {
+            return { ok: false, cost: 0 };
+          }
+
+          const cost = getDiceFaceUpgradeCost(state.totalFaceUpgradeLevel);
+          if (!spendGold(state, cost)) {
+            return { ok: false, cost };
+          }
+
+          state.diceFaceLevels[faceIndex] += 1;
+          state.totalFaceUpgradeLevel += 1;
+          return { ok: true, cost, newValue: getCurrentFaceValue(state, faceIndex) };
+        }
+
+        function upgradeRollSpeed(state) {
+          if (state.rollInterval <= 0.2 + DAMAGE_EPSILON) {
+            return { ok: false, cost: 0 };
+          }
+
+          const cost = getRollSpeedUpgradeCost(state.rollSpeedLevel);
+          if (!spendGold(state, cost)) {
+            return { ok: false, cost };
+          }
+
+          state.rollSpeedLevel += 1;
+          state.rollInterval = Math.max(0.2, roundDamage(state.rollInterval * 0.8));
+          return { ok: true, cost, newInterval: state.rollInterval };
+        }
+
+        function unlockCell(state, targetCellCount) {
+          const unlockDefinition = getUnlockDefinition(targetCellCount);
+          if (!unlockDefinition) {
+            return { ok: false, cost: 0 };
+          }
+
+          if (state.cells.length >= targetCellCount) {
+            return { ok: false, cost: unlockDefinition.cost, newCellCount: state.cells.length };
+          }
+
+          if (state.cells.length !== targetCellCount - 1) {
+            return { ok: false, cost: unlockDefinition.cost, newCellCount: state.cells.length };
+          }
+
+          if (!spendGold(state, unlockDefinition.cost)) {
+            return { ok: false, cost: unlockDefinition.cost };
+          }
+
+          state.cells.push(createWeaponCell(unlockDefinition.type));
+          return { ok: true, cost: unlockDefinition.cost, newCellCount: state.cells.length };
+        }
+
+        function buildAppShell(root) {
+          root.innerHTML = [
+            '<section class="main-column">',
+            '  <section class="panel status-panel">',
+            '    <div class="status-top">',
+            '      <div class="title-group">',
+            "        <h1>骰子序列</h1>",
+            "        <p>自动翻面，落点充能，观察序列和武器阈值之间的节奏匹配。</p>",
+            "      </div>",
+            '      <div id="gold-value" class="gold-box">Gold: 0g</div>',
+            "    </div>",
+            '    <section class="enemy-panel">',
+            '      <div class="enemy-head">',
+            '        <strong id="wave-value">Wave 1</strong>',
+            '        <span id="enemy-label">HP 30 / 30</span>',
+            "      </div>",
+            '      <div class="enemy-bar" aria-label="敌人血条">',
+            '        <div id="enemy-fill" class="enemy-bar-fill"></div>',
+            "      </div>",
+            "    </section>",
+            '    <section class="metrics-grid">',
+            '      <article class="metric-card"><span>Top Face</span><strong id="top-value">2</strong></article>',
+            '      <article class="metric-card"><span>Roll Speed</span><strong id="speed-value">1.0s</strong></article>',
+            '      <article class="metric-card"><span>Cells</span><strong id="cell-value">3 / 6</strong></article>',
+            '      <article class="metric-card"><span>Direction</span><strong id="direction-value">→</strong></article>',
+            "    </section>",
+            "  </section>",
+            '  <section class="panel board-panel">',
+            '    <div class="board-head">',
+            "      <h2>BOARD</h2>",
+            "      <p>每一次翻面都会同步移动到新格子。</p>",
+            "    </div>",
+            '    <div class="board-stage">',
+            '      <div id="board-track" class="board-track">',
+            '        <div id="cells-row" class="cells-row"></div>',
+            '        <div id="dice-piece" class="dice-piece" aria-label="骰子">',
+            '          <strong id="dice-value">2</strong>',
+            "          <span>TOP</span>",
+            "        </div>",
+            '        <div id="effects-layer" class="effects-layer"></div>',
+            "      </div>",
+            "    </div>",
+            "  </section>",
+            "</section>",
+            '  <aside class="panel upgrades-panel">',
+            '    <div class="upgrades-head">',
+            "      <h2>UPGRADES</h2>",
+            "      <p>所有价格和数值严格按计划书公式计算。按钮会在金币不足或达到上限时自动禁用。</p>",
+            "    </div>",
+            '    <div id="upgrades-body" class="upgrades-body"></div>',
+            '    <section class="save-panel">',
+            "      <h3>存读档</h3>",
+            "      <p>导出会生成一串存档码；把存档码贴回来后即可恢复当前进度。</p>",
+            '      <textarea id="save-code-input" class="save-code-input" spellcheck="false" placeholder="点击“导出存档码”生成存档，或把存档码粘贴到这里后点击“读取存档码”。"></textarea>',
+            '      <div class="button-grid two-column save-actions">',
+            '        <button id="export-save-button" type="button" class="upgrade-button"><strong>导出存档码</strong><span>生成当前进度代码</span></button>',
+            '        <button id="import-save-button" type="button" class="upgrade-button"><strong>读取存档码</strong><span>从输入框恢复进度</span></button>',
+            "      </div>",
+            '      <p id="save-status" class="save-status">未生成存档码。</p>',
+            "    </section>",
+            "  </aside>",
+          ].join("");
+
+          return {
+            waveValue: root.querySelector("#wave-value"),
+            goldValue: root.querySelector("#gold-value"),
+            enemyLabel: root.querySelector("#enemy-label"),
+            enemyFill: root.querySelector("#enemy-fill"),
+            topValue: root.querySelector("#top-value"),
+            speedValue: root.querySelector("#speed-value"),
+            cellValue: root.querySelector("#cell-value"),
+            directionValue: root.querySelector("#direction-value"),
+            boardTrack: root.querySelector("#board-track"),
+            cellsRow: root.querySelector("#cells-row"),
+            dicePiece: root.querySelector("#dice-piece"),
+            diceValue: root.querySelector("#dice-value"),
+            effectsLayer: root.querySelector("#effects-layer"),
+            upgradesBody: root.querySelector("#upgrades-body"),
+            saveCodeInput: root.querySelector("#save-code-input"),
+            exportSaveButton: root.querySelector("#export-save-button"),
+            importSaveButton: root.querySelector("#import-save-button"),
+            saveStatus: root.querySelector("#save-status"),
+          };
+        }
+
+        function renderButton(config) {
+          const attributes = [
+            'type="button"',
+            'class="upgrade-button ' + (config.extraClass ?? "") + '"',
+            'data-action="' + config.action + '"',
+          ];
+
+          if (typeof config.cellIndex === "number") {
+            attributes.push('data-cell-index="' + config.cellIndex + '"');
+          }
+
+          if (typeof config.faceIndex === "number") {
+            attributes.push('data-face-index="' + config.faceIndex + '"');
+          }
+
+          if (typeof config.targetCellCount === "number") {
+            attributes.push('data-target-cell-count="' + config.targetCellCount + '"');
+          }
+
+          if (config.disabled) {
+            attributes.push("disabled");
+          }
+
+          return [
+            "<button ",
+            attributes.join(" "),
+            ">",
+            "<strong>",
+            config.title,
+            "</strong>",
+            "<span>",
+            config.subtitle,
+            "</span>",
+            "</button>",
+          ].join("");
+        }
+
+        function renderStatus(state, dom) {
+          const currentTopValue = getCurrentFaceValue(state);
+          dom.waveValue.textContent = "Wave " + state.wave;
+          dom.goldValue.textContent = "Gold: " + Math.floor(state.gold) + "g";
+          dom.enemyLabel.textContent =
+            "HP " +
+            formatDisplayNumber(Math.max(0, state.enemyHp)) +
+            " / " +
+            formatDisplayNumber(state.enemyHpMax);
+          dom.enemyFill.style.width = (state.enemyHp / state.enemyHpMax) * 100 + "%";
+          dom.topValue.textContent = formatDisplayNumber(currentTopValue);
+          dom.speedValue.textContent = state.rollInterval.toFixed(1) + "s";
+          dom.cellValue.textContent = state.cells.length + " / 6";
+          dom.directionValue.textContent = state.diceDirection > 0 ? "→" : "←";
+          dom.diceValue.textContent = formatDisplayNumber(currentTopValue);
+        }
+
+        function renderBoard(state, dom) {
+          dom.cellsRow.style.gridTemplateColumns = "repeat(" + state.cells.length + ", minmax(0, 132px))";
+          dom.cellsRow.innerHTML = state.cells
+            .map((cell, index) => {
+              const chargePercent = Math.max(0, Math.min(100, (cell.charge / Math.max(cell.threshold, 1)) * 100));
+              const cellClasses = ["cell-card"];
+              if (index === state.dicePosition) {
+                cellClasses.push("is-active");
+              }
+
+              return [
+                '<article class="',
+                cellClasses.join(" "),
+                '" data-cell-index="',
+                index,
+                '">',
+                '<div class="cell-index">格子 ',
+                String(index + 1),
+                "</div>",
+                '<div class="cell-name">',
+                cell.name,
+                "</div>",
+                '<div class="weapon-tag">',
+                cell.tag,
+                "</div>",
+                '<div class="cell-stats">',
+                '<div class="charge-readout"><span>Charge</span><strong>',
+                formatDisplayNumber(cell.charge),
+                " / ",
+                String(cell.threshold),
+                "</strong></div>",
+                '<div class="charge-bar"><div class="charge-fill" style="width: ',
+                chargePercent.toFixed(2),
+                '%;"></div></div>',
+                '<div class="damage-readout"><span>DMG</span><strong>',
+                formatDisplayNumber(cell.damage),
+                "</strong></div>",
+                "</div>",
+                "</article>",
+              ].join("");
+            })
+            .join("");
+        }
+
+        function renderUpgrades(state, dom) {
+          const previousScrollTop = dom.upgradesBody.scrollTop;
+          const previousScrollLeft = dom.upgradesBody.scrollLeft;
+          const cellUpgradeSections = state.cells
+            .map((cell, index) => {
+              const damageCost = getWeaponDamageUpgradeCost(cell.damageLevel);
+              const thresholdCost = getWeaponThresholdUpgradeCost(cell.thresholdLevel);
+              const thresholdAtMinimum = cell.threshold <= 2;
+
+              return [
+                '<section class="upgrade-group">',
+                "<h3>格子 ",
+                String(index + 1),
+                " · ",
+                cell.name,
+                "</h3>",
+                "<p>当前充能 ",
+                formatDisplayNumber(cell.charge),
+                " / ",
+                String(cell.threshold),
+                "，当前伤害 ",
+                formatDisplayNumber(cell.damage),
+                "。</p>",
+                '<div class="button-grid two-column">',
+                renderButton({
+                  action: "upgrade-cell-damage",
+                  cellIndex: index,
+                  title: "伤害 +50%基础伤害",
+                  subtitle: "花费 " + damageCost + "g",
+                  disabled: state.gold < damageCost,
+                }),
+                renderButton({
+                  action: "upgrade-cell-threshold",
+                  cellIndex: index,
+                  title: thresholdAtMinimum ? "阈值已到 2" : "阈值 -1",
+                  subtitle: thresholdAtMinimum ? "已达下限" : "花费 " + thresholdCost + "g",
+                  disabled: thresholdAtMinimum || state.gold < thresholdCost,
+                }),
+                "</div>",
+                "</section>",
+              ].join("");
+            })
+            .join("");
+
+          const faceButtons = state.diceSequence
+            .map((baseValue, faceIndex) => {
+              const currentValue = baseValue + state.diceFaceLevels[faceIndex];
+              const cost = getDiceFaceUpgradeCost(state.totalFaceUpgradeLevel);
+              return renderButton({
+                action: "upgrade-dice-face",
+                faceIndex,
+                title: "面" + String(faceIndex + 1) + "：" + formatDisplayNumber(currentValue),
+                subtitle: "花费 " + cost + "g",
+                disabled: state.gold < cost,
+              });
+            })
+            .join("");
+
+          const speedCost = getRollSpeedUpgradeCost(state.rollSpeedLevel);
+          const speedAtMinimum = state.rollInterval <= 0.2 + DAMAGE_EPSILON;
+          const unlockButtons = UNLOCK_DEFINITIONS.map((unlockDefinition) => {
+            const alreadyUnlocked = state.cells.length >= unlockDefinition.cellCount;
+            const canUnlockNow = state.cells.length === unlockDefinition.cellCount - 1;
+            const disabled = alreadyUnlocked || !canUnlockNow || state.gold < unlockDefinition.cost;
+            const title = alreadyUnlocked ? unlockDefinition.label + "（已解锁）" : unlockDefinition.label;
+            const subtitle = alreadyUnlocked
+              ? "已放置 " + WEAPON_TEMPLATES[unlockDefinition.type].name
+              : canUnlockNow
+                ? "花费 " + unlockDefinition.cost + "g"
+                : "需先解锁前一格";
+
+            return renderButton({
+              action: "unlock-cell",
+              targetCellCount: unlockDefinition.cellCount,
+              title,
+              subtitle,
+              disabled,
+              extraClass: "unlock-button " + (alreadyUnlocked ? "ready" : "locked"),
+            });
+          }).join("");
+
+          dom.upgradesBody.innerHTML = [
+            cellUpgradeSections,
+            '<section class="upgrade-group"><h3>骰面升级</h3><p>每个面独立成长，当前顶面值 = 基础点数 + 对应面的升级等级。</p><div class="button-grid three-column">',
+            faceButtons,
+            "</div></section>",
+            '<section class="upgrade-group"><h3>骰子速度</h3><p>当前翻面间隔 ',
+            state.rollInterval.toFixed(1),
+            " 秒，最低 0.2 秒。</p>",
+            renderButton({
+              action: "upgrade-roll-speed",
+              title: speedAtMinimum ? "滚速已到上限" : "滚速 +25%",
+              subtitle: speedAtMinimum ? "已达最短间隔" : "花费 " + speedCost + "g",
+              disabled: speedAtMinimum || state.gold < speedCost,
+            }),
+            "</section>",
+            '<section class="upgrade-group"><h3>棋盘扩展</h3><p>解锁新格子后，骰子会自动扩展为新的来回滚动路径，新武器实例可独立升级。</p><div class="button-grid">',
+            unlockButtons,
+            "</div></section>",
+          ].join("");
+          dom.upgradesBody.scrollTop = previousScrollTop;
+          dom.upgradesBody.scrollLeft = previousScrollLeft;
+        }
+
+        function positionDice(state, dom, instant = false) {
+          const activeCell = dom.cellsRow.querySelector('[data-cell-index="' + state.dicePosition + '"]');
+          if (!activeCell) {
+            return;
+          }
+
+          const boardRect = dom.boardTrack.getBoundingClientRect();
+          const cellRect = activeCell.getBoundingClientRect();
+          const x = cellRect.left - boardRect.left + cellRect.width / 2 - dom.dicePiece.offsetWidth / 2;
+          const y = cellRect.top - boardRect.top - dom.dicePiece.offsetHeight - 18;
+          const transitionCache = dom.dicePiece.style.transition;
+
+          if (instant) {
+            dom.dicePiece.style.transition = "none";
+          }
+
+          dom.dicePiece.style.transform = "translate(" + Math.round(x) + "px, " + Math.round(y) + "px)";
+
+          if (instant) {
+            global.requestAnimationFrame(function restoreDiceTransition() {
+              dom.dicePiece.style.transition = transitionCache || "transform 0.2s ease";
+            });
+          }
+        }
+
+        function spawnFloatingText(dom, cellIndex, text, kind) {
+          const cellElement = dom.cellsRow.querySelector('[data-cell-index="' + cellIndex + '"]');
+          if (!cellElement) {
+            return;
+          }
+
+          const cellRect = cellElement.getBoundingClientRect();
+          const boardRect = dom.boardTrack.getBoundingClientRect();
+          const floatingText = document.createElement("div");
+          floatingText.className = "floating-text " + kind;
+          floatingText.textContent = text;
+          floatingText.style.left = cellRect.left - boardRect.left + cellRect.width / 2 + "px";
+          floatingText.style.top = cellRect.top - boardRect.top + 22 + "px";
+          dom.effectsLayer.appendChild(floatingText);
+
+          global.setTimeout(function removeFloatingText() {
+            floatingText.remove();
+          }, 620);
+        }
+
+        function playEffects(effects, dom) {
+          effects.forEach((effect) => {
+            if (effect.kind === "fire") {
+              const cellElement = dom.cellsRow.querySelector('[data-cell-index="' + effect.cellIndex + '"]');
+              if (cellElement) {
+                cellElement.classList.add("is-firing");
+                global.setTimeout(function clearFiringState() {
+                  cellElement.classList.remove("is-firing");
+                }, 240);
+              }
+
+              spawnFloatingText(dom, effect.cellIndex, "-" + formatDisplayNumber(effect.damage), "damage");
+              if (effect.reward && effect.reward > 0) {
+                spawnFloatingText(dom, effect.cellIndex, "+" + String(effect.reward) + "g", "reward");
+              }
+            }
+
+            if (effect.kind === "boost") {
+              spawnFloatingText(dom, effect.cellIndex, "+2", "boost");
+            }
+          });
+        }
+
+        function createStore() {
+          return {
+            state: createInitialState(),
+            timerId: null,
+            saveStatusText: "未生成存档码。",
+            render() {},
+            restartLoop() {},
+          };
+        }
+
+        function initApp() {
+          const root = document.getElementById("app");
+          if (!root) {
+            return null;
+          }
+
+          const store = createStore();
+          const dom = buildAppShell(root);
+
+          store.render = function render(effects = []) {
+            renderStatus(store.state, dom);
+            renderBoard(store.state, dom);
+            renderUpgrades(store.state, dom);
+            dom.saveStatus.textContent = store.saveStatusText;
+
+            global.requestAnimationFrame(function syncDicePosition() {
+              positionDice(store.state, dom, false);
+              playEffects(effects, dom);
+            });
+          };
+
+          function scheduleNextTick() {
+            if (store.timerId !== null) {
+              global.clearTimeout(store.timerId);
+            }
+
+            store.timerId = global.setTimeout(function onTick() {
+              const tickResult = runTick(store.state);
+              store.render(tickResult.effects);
+              scheduleNextTick();
+            }, store.state.rollInterval * 1000);
+          }
+
+          store.restartLoop = scheduleNextTick;
+
+          dom.exportSaveButton.addEventListener("click", function handleSaveExport() {
+            dom.saveCodeInput.value = encodeSaveState(store.state);
+            dom.saveCodeInput.focus();
+            dom.saveCodeInput.select();
+            store.saveStatusText = "已生成存档码，可复制保存。";
+            store.render();
+          });
+
+          dom.importSaveButton.addEventListener("click", function handleSaveImport() {
+            try {
+              const restoredState = decodeSaveState(dom.saveCodeInput.value);
+              applyStateInPlace(store.state, restoredState);
+              dom.saveCodeInput.value = encodeSaveState(store.state);
+              store.saveStatusText = "读档成功，进度已恢复。";
+              store.render();
+              store.restartLoop();
+            } catch (error) {
+              store.saveStatusText =
+                error instanceof Error ? error.message : "读档失败，请检查存档码。";
+              store.render();
+            }
+          });
+
+          dom.upgradesBody.addEventListener("click", function handleUpgradeClick(event) {
+            const target = event.target instanceof HTMLElement ? event.target.closest("button[data-action]") : null;
+            if (!(target instanceof HTMLButtonElement) || target.disabled) {
+              return;
+            }
+
+            const { action, cellIndex, faceIndex, targetCellCount } = target.dataset;
+            let result = { ok: false };
+            let shouldRestartLoop = false;
+
+            if (action === "upgrade-cell-damage") {
+              result = upgradeWeaponDamage(store.state, Number(cellIndex));
+            }
+            if (action === "upgrade-cell-threshold") {
+              result = upgradeWeaponThreshold(store.state, Number(cellIndex));
+            }
+            if (action === "upgrade-dice-face") {
+              result = upgradeDiceFace(store.state, Number(faceIndex));
+            }
+            if (action === "upgrade-roll-speed") {
+              result = upgradeRollSpeed(store.state);
+              shouldRestartLoop = result.ok === true;
+            }
+            if (action === "unlock-cell") {
+              result = unlockCell(store.state, Number(targetCellCount));
+            }
+
+            store.render();
+            if (shouldRestartLoop) {
+              store.restartLoop();
+            }
+          });
+
+          global.addEventListener("resize", function handleResize() {
+            positionDice(store.state, dom, true);
+          });
+
+          store.render();
+          global.requestAnimationFrame(function snapInitialDice() {
+            positionDice(store.state, dom, true);
+          });
+          scheduleNextTick();
+          return store;
+        }
+
+        return {
+          applyStateInPlace,
+          BASE_SEQUENCE,
+          WEAPON_TEMPLATES,
+          UNLOCK_DEFINITIONS,
+          createWeaponCell,
+          createInitialState,
+          createStore,
+          decodeSaveState,
+          dealDamage,
+          encodeSaveState,
+          enemyHpFormula,
+          formatDisplayNumber,
+          getCurrentFaceValue,
+          getNextDiceStep,
+          getRollSpeedUpgradeCost,
+          getUnlockDefinition,
+          getWeaponDamageUpgradeCost,
+          getWeaponThresholdUpgradeCost,
+          getDiceFaceUpgradeCost,
+          goldRewardFormula,
+          initApp,
+          restoreStateFromSnapshot,
+          runTick,
+          serializeState,
+          tryFire,
+          unlockCell,
+          upgradeDiceFace,
+          upgradeRollSpeed,
+          upgradeWeaponDamage,
+          upgradeWeaponThreshold,
+        };
+      })();
+
+      global.DiceSequenceDemo = DiceSequenceDemo;
+
+      if (typeof document !== "undefined") {
+        document.addEventListener("DOMContentLoaded", function bootstrapDiceSequenceDemo() {
+          DiceSequenceDemo.initApp();
+        });
+      }
+    })(typeof window !== "undefined" ? window : globalThis);
+  </script>
+</body>
+</html>
